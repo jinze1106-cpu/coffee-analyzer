@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>咖啡器具分析</title>
+<style>
+:root{--bg:#faf6f1;--card:#fff;--tx:#2b2118;--mu:#7a6a5c;--ac:#8a4b1f;--bd:#e6dccf;--ok:#12805c;--er:#b42318;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120e;--card:#221b15;--tx:#f3ebe2;--mu:#a8978a;--ac:#e0a070;--bd:#3a2f26;--ok:#4ade80;--er:#f97066;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17120e;--card:#221b15;--tx:#f3ebe2;--mu:#a8978a;--ac:#e0a070;--bd:#3a2f26;--ok:#4ade80;--er:#f97066;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}.sub{color:var(--mu);font-size:13px;margin:0 0 14px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
+input[type=password],input[type=text],select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+textarea{min-height:70px}
+button{font:inherit;padding:11px 16px;border-radius:12px;border:1px solid var(--ac);background:transparent;color:var(--ac);cursor:pointer}
+button.pri{background:var(--ac);color:var(--bg);width:100%;font-weight:600}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.th{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:1px solid var(--bd)}
+.th img{width:100%;height:100%;object-fit:cover}
+.th b{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:#000a;color:#fff;font-size:14px;line-height:22px;text-align:center;cursor:pointer}
+#st{font-size:13px;margin-top:8px;min-height:20px}.err{color:var(--er)}.ok{color:var(--ok)}
+#out h1,#out h2,#out h3{font-size:16px;margin:16px 0 6px;color:var(--ac)}
+#out p,#out li{margin:4px 0}#out ul,#out ol{padding-left:20px;margin:4px 0}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:13px;min-width:520px}
+th,td{border:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--bg)}
+details summary{cursor:pointer;font-weight:600}
+.note{font-size:12px;color:var(--mu)}
+</style>
+</head>
+<body>
+<main>
+<h1>☕ 咖啡器具分析</h1>
+<p class="sub">拍照或上傳器具照片，AI 會辨識器具、分析結構與沖煮派系，並標註哪些是觀察、推論或待確認。</p>
+
+<section>
+<h2>① AI 連線設定（只需一次）</h2>
+<label for="key">Gemini API Key（只存在這支手機的瀏覽器，不會上傳到本站）</label>
+<input id="key" type="password" autocomplete="off" placeholder="貼上你自己的金鑰">
+<label for="model">模型名稱（若出現 404，請到 Google AI Studio 查最新可用模型）</label>
+<input id="model" type="text" value="gemini-3.5-flash-lite">
+<div class="row" style="margin-top:8px"><label style="margin:0"><input type="checkbox" id="rem"> 在此裝置記住金鑰</label><button id="clr" type="button">清除已存金鑰</button></div>
+</section>
+
+<section>
+<h2>② 照片</h2>
+<input id="file" type="file" accept="image/*" multiple>
+<div class="note">手機點選後可選「拍照」或「相簿」。最多 6 張，建議拍整體、側面、底部、品牌標誌與孔洞結構。</div>
+<div id="thumbs"></div>
+<label for="mode">分析模式</label>
+<select id="mode"><option value="full">完整分析</option><option value="quick">快速辨識（只看辨識與待補資料）</option></select>
+<label for="memo">補充資訊（選填，例如品牌、購買地、使用方式）</label>
+<textarea id="memo"></textarea>
+<div style="margin-top:12px"><button id="go" class="pri" type="button">開始分析</button></div>
+<div id="st"></div>
+</section>
+
+<section id="res" hidden>
+<h2>③ 分析結果</h2>
+<div id="out"></div>
+<div class="row" style="margin-top:12px"><button id="dl" type="button">下載 Markdown 報告</button></div>
+<p class="note">AI 的品牌與型號判斷僅供參考，請以實物標示或官方資料核實。</p>
+</section>
+
+<section>
+<details><summary>常見器具速查（一般性說明）</summary>
+<div class="tw"><table>
+<tr><th>器具</th><th>結構特徵</th><th>風味傾向</th><th>操作重點</th></tr>
+<tr><td>V60 類錐形濾杯</td><td>錐形、螺旋肋骨、大單孔</td><td>乾淨、明亮，變化大</td><td>注水速度與手法影響大</td></tr>
+<tr><td>Kalita Wave</td><td>平底、三孔、波浪濾紙</td><td>較穩定、均衡</td><td>粉層較易維持平整</td></tr>
+<tr><td>KONO</td><td>錐形、肋骨只在下半部</td><td>口感偏厚實</td><td>可做浸泡與滴濾的變化</td></tr>
+<tr><td>Melitta 梯形</td><td>梯形、單小孔</td><td>流速慢，偏醇厚</td><td>入門容易，需控制水量</td></tr>
+<tr><td>濾布（Nel Drip）</td><td>布袋＋支架</td><td>油脂保留較多，口感圓潤</td><td>保養繁瑣，需冷藏保存</td></tr>
+<tr><td>法式濾壓壺</td><td>浸泡＋金屬濾網</td><td>厚實、有細粉</td><td>浸泡時間與研磨度</td></tr>
+<tr><td>摩卡壺</td><td>蒸氣壓力萃取</td><td>濃郁，接近濃縮咖啡</td><td>火力與停止時機</td></tr>
+<tr><td>虹吸壺</td><td>加熱產生壓力與真空</td><td>香氣明顯、風味乾淨</td><td>溫度與攪拌控制</td></tr>
+</table></div>
+<p class="note">以上為一般描述，實際表現會因型號、濾紙、研磨度與水溫而不同。</p>
+</details>
+</section>
+<p class="note">隱私提醒：按下分析後，照片會直接從你的瀏覽器傳送給 Google 的 Gemini 服務。請勿上傳含個人資訊的照片。</p>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)},imgs=[],last="";
+try{var k=localStorage.getItem("gk");if(k){$("key").value=k;$("rem").checked=true}var m=localStorage.getItem("gm");if(m)$("model").value=m}catch(e){}
+$("clr").onclick=function(){try{localStorage.removeItem("gk")}catch(e){}$("key").value="";$("rem").checked=false;st("已清除。","ok")};
+function st(t,c){var s=$("st");s.textContent=t;s.className=c||""}
+function thumbs(){var b=$("thumbs");b.innerHTML="";imgs.forEach(function(o,i){var d=document.createElement("div");d.className="th";var im=document.createElement("img");im.src="data:image/jpeg;base64,"+o;var x=document.createElement("b");x.textContent="×";x.onclick=function(){imgs.splice(i,1);thumbs()};d.appendChild(im);d.appendChild(x);b.appendChild(d)})}
+function load(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",0.82).split(",")[1])};im.onerror=function(){no(new Error("無法讀取圖片"))};im.src=u})}
+$("file").onchange=function(e){var fs=Array.prototype.slice.call(e.target.files),p=Promise.resolve();fs.forEach(function(f){p=p.then(function(){if(imgs.length>=6)return;return load(f).then(function(d){imgs.push(d)})})});p.then(thumbs).catch(function(er){st(er.message,"err")});e.target.value=""};
+var P="你是咖啡器具辨識與分析助手，請以繁體中文回答。規則：1) 每個判斷都標註【已觀察】【合理推論】【待確認】其中之一。2) 不要只憑外觀斷定品牌或型號；無法確認就寫待確認，並說明需要補拍什麼（底部、標誌、側面、孔洞）。3) 不要編造規格或數字。4) 若照片裡有多件器具，分別說明。";
+var FULL="輸出章節：\n## 1. 器具辨識（名稱、類別、可能品牌型號、辨識信心與原因）\n## 2. 材質與結構\n## 3. 沖煮派系與設計取向\n## 4. 萃取與熱力學重點\n## 5. 優缺點與使用門檻\n## 6. 設備搭配與缺口\n## 7. 還需要補拍或確認的資料";
+var QUICK="只輸出兩個章節：\n## 1. 器具辨識（名稱、類別、可能品牌型號、辨識信心與原因）\n## 2. 還需要補拍或確認的資料";
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function inl(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}
+function md(t){var L=t.split("\n"),h="",l=null,i=0;function cl(){if(l){h+="</"+l+">";l=null}}
+while(i<L.length){var s=L[i].trim();
+if(/^\|/.test(s)){cl();var rows=[];while(i<L.length&&/^\|/.test(L[i].trim())){rows.push(L[i].trim());i++}
+h+='<div class="tw"><table>';rows.forEach(function(r,j){if(/^\|[\s:|-]+\|?$/.test(r))return;var c=r.replace(/^\||\|$/g,"").split("|"),tg=j==0?"th":"td";h+="<tr>"+c.map(function(x){return"<"+tg+">"+inl(x.trim())+"</"+tg+">"}).join("")+"</tr>"});h+="</table></div>";continue}
+var m1=s.match(/^(#{1,3})\s+(.*)/);if(m1){cl();h+="<h2>"+inl(m1[2])+"</h2>";i++;continue}
+var m2=s.match(/^[-*•]\s+(.*)/);if(m2){if(l!="ul"){cl();h+="<ul>";l="ul"}h+="<li>"+inl(m2[1])+"</li>";i++;continue}
+var m3=s.match(/^\d+[.)]\s+(.*)/);if(m3){if(l!="ol"){cl();h+="<ol>";l="ol"}h+="<li>"+inl(m3[1])+"</li>";i++;continue}
+cl();if(s)h+="<p>"+inl(s)+"</p>";i++}cl();return h}
+$("go").onclick=function(){var key=$("key").value.trim(),model=$("model").value.trim();
+if(!key){st("請先貼上 Gemini API Key。","err");return}if(!imgs.length){st("請先加入至少一張照片。","err");return}
+try{if($("rem").checked){localStorage.setItem("gk",key);localStorage.setItem("gm",model)}}catch(e){}
+var memo=$("memo").value.trim(),q=$("mode").value=="quick",txt=P+"\n"+(q?QUICK:FULL)+(memo?"\n使用者補充："+memo:"");
+var parts=[{text:txt}];imgs.forEach(function(d){parts.push({inlineData:{mimeType:"image/jpeg",data:d}})});
+var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},120000);$("go").disabled=true;st("AI 分析中，請稍候（最多約 2 分鐘）…");
+fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:parts}]}),signal:ac.signal})
+.then(function(r){return r.json().then(function(j){return{ok:r.ok,s:r.status,j:j}})})
+.then(function(o){if(!o.ok){var msg=(o.j&&o.j.error&&o.j.error.message)||"未知錯誤",hint={400:"請求格式或金鑰有問題。",403:"金鑰沒有權限或已被停用。",404:"模型名稱不可用，請更換模型。",429:"已達速率或額度上限，請稍後再試。"}[o.s]||"";throw new Error("錯誤 "+o.s+"："+msg+(hint?"（"+hint+"）":""))}
+var c=o.j.candidates&&o.j.candidates[0],t=c&&c.content&&c.content.parts?c.content.parts.map(function(p){return p.text||""}).join(""):"";
+if(!t)throw new Error("AI 沒有回傳內容，可能被安全機制擋下，請換一張照片再試。");
+last=t;$("out").innerHTML=md(t);$("res").hidden=false;$("res").scrollIntoView({behavior:"smooth"});st("完成。","ok")})
+.catch(function(e){st(e.name=="AbortError"?"逾時，請減少照片數量後再試。":e.message,"err")})
+.finally(function(){clearTimeout(tm);$("go").disabled=false})};
+$("dl").onclick=function(){var b=new Blob([last],{type:"text/markdown"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="coffee_report.md";document.body.appendChild(a);a.click();a.remove()};
+</script>
+</body>
+</html>
